@@ -4,7 +4,7 @@
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>body{margin:0;padding:16px;background:#10151c;color:#e8edf2;font-family:system-ui,sans-serif}
 section{margin-bottom:32px}h2{margin:0 0 4px}p{margin:4px 0}.chart{height:320px;direction:ltr}
-.s{color:#3ecf8e}.r{color:#ff6b6b}</style></head><body>
+.plan{font-size:1.15rem;font-weight:600;line-height:1.8}.s{color:#3ecf8e}.r{color:#ff6b6b}</style></head><body>
 <h1>رادار الفرص</h1><p>آخر تحليل: <span id="time">...</span> UTC (شموع 15 دقيقة)</p><main></main>
 <script>
 fetch("data.json?t=" + Date.now()).then(r => r.json()).then(j => {
@@ -14,7 +14,9 @@ for (const d of j.results) {
   s.innerHTML = `<h2>${d.symbol}</h2>
   <p>السعر وقت التحليل: ${d.price} | الاتجاه: ${d.trend} | RSI: ${d.rsi}</p>
   <p class="s">الدعم: ${d.support.join(" ، ") || "ما كاش"}</p>
-  <p class="r">المقاومة: ${d.resistance.join(" ، ") || "ما كاش"}</p><div class="chart"></div>`;
+  <p class="r">المقاومة: ${d.resistance.join(" ، ") || "ما كاش"}</p><p class="plan">${d.plan
+    ? `${d.plan.side}: استنى السعر يوصل ${d.plan.entry}<br>الخروج بالخسارة (ستوب): ${d.plan.stop}<br>الخروج بالربح (هدف): ${d.plan.target}<br>الربح مقابل الخسارة: ${d.plan.ratio}`
+    : "ما تدخلش دروك، ما كاش صفقة واضحة"}</p><div class="chart"></div>`;
   document.querySelector("main").append(s);
   const chart = LightweightCharts.createChart(s.querySelector(".chart"), {autoSize:true,
     layout:{background:{color:"#10151c"},textColor:"#aab4c0"},
@@ -23,6 +25,7 @@ for (const d of j.results) {
   const series = chart.addCandlestickSeries();
   series.setData(d.candles);
   const line = (price,color,title) => series.createPriceLine({price,color,title,lineWidth:2});
+  if (d.plan) { line(d.plan.entry,"#ffd166","دخول"); line(d.plan.stop,"#ff9f43","ستوب"); line(d.plan.target,"#4dabf7","هدف"); }
   d.support.forEach(p => line(p,"#3ecf8e","دعم"));
   d.resistance.forEach(p => line(p,"#ff6b6b","مقاومة"));
 }

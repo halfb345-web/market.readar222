@@ -49,12 +49,27 @@ def zones(candles, w=5):
     resistance = sorted(l for l in levels if l[0] > price)[:2]
     return support, resistance
 
+def make_plan(up, support, resistance, atr):
+    """دخول عند المنطقة، ستوب وراها، هدف عند المنطقة المقابلة."""
+    if not support or not resistance:
+        return None
+    entry, target = (support[0][0], resistance[0][0]) if up else (resistance[0][0], support[0][0])
+    stop = entry - atr if up else entry + atr
+    ratio = abs(target - entry) / abs(entry - stop)
+    if ratio < 1.5:
+        return None
+    return {"side": "شراء" if up else "بيع", "entry": round(entry, 2),
+            "stop": round(stop, 2), "target": round(target, 2), "ratio": round(ratio, 1)}
+
 def analyze(symbol):
     c = get_candles(symbol)
     closes = [x["close"] for x in c]
     s, r = zones(c)
+    atr = sum(x["high"] - x["low"] for x in c[-50:]) / 50
+    up = ema(closes, 20) > ema(closes, 50)
     return {"symbol": symbol, "candles": c, "price": closes[-1],
-            "trend": "صاعد" if ema(closes, 20) > ema(closes, 50) else "هابط",
+            "trend": "صاعد" if up else "هابط",
+            "plan": make_plan(up, s, r, atr),
             "rsi": round(rsi(closes), 1),
             "support": [round(x[0], 2) for x in s],
             "resistance": [round(x[0], 2) for x in r]}
