@@ -1,22 +1,30 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>رادار الفرص</title>
-<style>:root{color-scheme:light dark}body{font:16px Tahoma,sans-serif;max-width:600px;margin:auto;padding:16px}div{border-bottom:1px solid gray;padding:8px 0}</style>
-<h1>رادار الفرص</h1>
-<p id="t">جاري التحميل…</p>
-<main id="m"></main>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>body{margin:0;padding:16px;background:#10151c;color:#e8edf2;font-family:system-ui,sans-serif}
+section{margin-bottom:32px}h2{margin:0 0 4px}p{margin:4px 0}.chart{height:320px;direction:ltr}
+.s{color:#3ecf8e}.r{color:#ff6b6b}</style></head><body>
+<h1>رادار الفرص</h1><p>آخر تحليل: <span id="time">...</span> UTC (شموع 15 دقيقة)</p><main></main>
 <script>
-const user = location.hostname.split('.')[0], repo = location.pathname.split('/')[1];
-async function load() {
-  try {
-    const d = await (await fetch(`https://raw.githubusercontent.com/${user}/${repo}/main/data.json`, {cache: "no-store"})).json();
-    const live = await Promise.all(d.rows.map(async r =>
-      (await (await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${r.symbol}`)).json()).price));
-    t.textContent = "آخر تحليل: " + d.time;
-    m.innerHTML = d.rows.map((r, i) => `<div><b>${r.symbol}</b> — السعر الحي: ${(+live[i]).toFixed(2)} — الاتجاه 15m: ${r.trend}</div>`).join("");
-  } catch (e) { t.textContent = "تعذر جلب البيانات"; }
+fetch("data.json?t=" + Date.now()).then(r => r.json()).then(j => {
+document.getElementById("time").textContent = j.time;
+for (const d of j.results) {
+  const s = document.createElement("section");
+  s.innerHTML = `<h2>${d.symbol}</h2>
+  <p>السعر وقت التحليل: ${d.price} | الاتجاه: ${d.trend} | RSI: ${d.rsi}</p>
+  <p class="s">الدعم: ${d.support.join(" ، ") || "ما كاش"}</p>
+  <p class="r">المقاومة: ${d.resistance.join(" ، ") || "ما كاش"}</p><div class="chart"></div>`;
+  document.querySelector("main").append(s);
+  const chart = LightweightCharts.createChart(s.querySelector(".chart"), {autoSize:true,
+    layout:{background:{color:"#10151c"},textColor:"#aab4c0"},
+    grid:{vertLines:{color:"#1d2530"},horzLines:{color:"#1d2530"}},
+    timeScale:{timeVisible:true}});
+  const series = chart.addCandlestickSeries();
+  series.setData(d.candles);
+  const line = (price,color,title) => series.createPriceLine({price,color,title,lineWidth:2});
+  d.support.forEach(p => line(p,"#3ecf8e","دعم"));
+  d.resistance.forEach(p => line(p,"#ff6b6b","مقاومة"));
 }
-load(); setInterval(load, 10000);
-</script>
+}).catch(() => document.querySelector("main").textContent = "ما قدرناش نقراو البيانات، خدم scan وعاود حمل الصفحة.");
+</script></body></html>
