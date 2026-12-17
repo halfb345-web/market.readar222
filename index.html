@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رادار الفرص</title>
+<style>:root{color-scheme:light dark}body{font:16px Tahoma,sans-serif;max-width:600px;margin:auto;padding:16px}div{border-bottom:1px solid gray;padding:8px 0}</style>
+<h1>رادار الفرص</h1>
+<p id="t">جاري التحميل…</p>
+<main id="m"></main>
+<script>
+const user = location.hostname.split('.')[0], repo = location.pathname.split('/')[1];
+async function load() {
+  try {
+    const d = await (await fetch(`https://raw.githubusercontent.com/${user}/${repo}/main/data.json`, {cache: "no-store"})).json();
+    const live = await Promise.all(d.rows.map(async r =>
+      (await (await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${r.symbol}`)).json()).price));
+    t.textContent = "آخر تحليل: " + d.time;
+    m.innerHTML = d.rows.map((r, i) => `<div><b>${r.symbol}</b> — السعر الحي: ${(+live[i]).toFixed(2)} — الاتجاه 15m: ${r.trend}</div>`).join("");
+  } catch (e) { t.textContent = "تعذر جلب البيانات"; }
+}
+load(); setInterval(load, 10000);
+</script>
